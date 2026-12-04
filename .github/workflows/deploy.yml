@@ -67,7 +67,7 @@ jobs:
 
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
-          REPOSITORY_SLUG=$(echo "$REPOSITORY_NAME" | cut -c1-25)
+          REPOSITORY_SLUG="returnflow-serverless-aws"
 
           ARTIFACT_BUCKET="${REPOSITORY_SLUG}-${ACCOUNT_ID}-${AWS_REGION}-artifacts"
           
