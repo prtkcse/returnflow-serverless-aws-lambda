@@ -116,9 +116,7 @@ Resources:
       Environment:
         Variables:
 
-          MAIN_CLASS: enterprise.sharma.prateek.returnflow.TaskManagerApplication
-
-          AWS_REGION: !Ref AWS::Region
+          MAIN_CLASS: enterprise.sharma.prateek.returnflow.TaskManagerApplication          
 
           AWS_DYNAMODB_TABLE_NAME: !Ref TasksTable
 
