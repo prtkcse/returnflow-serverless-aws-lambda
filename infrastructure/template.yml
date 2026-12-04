@@ -1,0 +1,180 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Transform: AWS::Serverless-2016-10-31
+
+Description: >
+  Serverless Task Manager using Spring Boot, AWS Lambda,
+  API Gateway and DynamoDB.
+
+Parameters:
+
+  ArtifactBucket:
+    Type: String
+    Description: S3 bucket containing the Lambda deployment JAR.
+
+  ArtifactKey:
+    Type: String
+    Description: S3 object key for the Lambda deployment JAR.
+
+  EnvironmentName:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+Resources:
+
+  # DynamoDB table
+
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'serverless-tasks-${EnvironmentName}'
+      BillingMode: PAY_PER_REQUEST
+
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+      SSESpecification:
+        SSEEnabled: true
+
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false
+
+      Tags:
+        - Key: Project
+          Value: ServerlessTaskManager
+
+  # Lambda execution role
+
+  TaskManagerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub 'task-manager-lambda-role-${EnvironmentName}'
+
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+      Policies:
+        - PolicyName: DynamoDBTaskAccess
+
+          PolicyDocument:
+            Version: '2012-10-17'
+
+            Statement:
+              - Effect: Allow
+
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:Scan
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+
+                Resource: !GetAtt TasksTable.Arn
+
+  # Lambda function
+
+  TaskManagerFunction:
+    Type: AWS::Serverless::Function
+
+    Properties:
+
+      FunctionName: !Sub 'serverless-task-manager-${EnvironmentName}'
+
+      Runtime: java21
+
+      Handler: com.amazonaws.serverless.proxy.spring.SpringDelegatingLambdaContainerHandler
+
+      CodeUri:
+        Bucket: !Ref ArtifactBucket
+        Key: !Ref ArtifactKey
+
+      MemorySize: 1024
+
+      Timeout: 30
+
+      Role: !GetAtt TaskManagerLambdaRole.Arn
+
+      Environment:
+        Variables:
+
+          MAIN_CLASS: com.portfolio.taskmanager.TaskManagerApplication
+
+          AWS_REGION: !Ref AWS::Region
+
+          AWS_DYNAMODB_TABLE_NAME: !Ref TasksTable
+
+      Events:
+
+        RootApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref TaskManagerApi
+            Path: /
+            Method: ANY
+
+        TaskApi:
+          Type: Api
+          Properties:
+            RestApiId: !Ref TaskManagerApi
+            Path: /{proxy+}
+            Method: ANY
+
+  # API Gateway
+
+  TaskManagerApi:
+    Type: AWS::Serverless::Api
+
+    Properties:
+
+      Name: !Sub 'serverless-task-manager-api-${EnvironmentName}'
+
+      StageName: !Ref EnvironmentName
+
+      EndpointConfiguration:
+        Type: REGIONAL
+
+      TracingEnabled: false
+
+Outputs:
+
+  ApiUrl:
+    Description: API Gateway endpoint URL
+
+    Value: !Sub
+      - 'https://${ApiId}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}'
+      - ApiId: !Ref TaskManagerApi
+        EnvironmentName: !Ref EnvironmentName
+
+  LambdaFunctionName:
+    Description: Lambda function name
+
+    Value: !Ref TaskManagerFunction
+
+  DynamoDBTableName:
+    Description: DynamoDB table name
+
+    Value: !Ref TasksTable
+
+  LambdaExecutionRole:
+    Description: Lambda execution role ARN
+
+    Value: !GetAtt TaskManagerLambdaRole.Arn
