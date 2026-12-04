@@ -67,9 +67,9 @@ jobs:
 
           ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
-          REPOSITORY_NAME="${GITHUB_REPOSITORY##*/}"
+          REPOSITORY_SLUG=$(echo "$REPOSITORY_NAME" | cut -c1-25)
 
-          ARTIFACT_BUCKET="${REPOSITORY_NAME}-${ACCOUNT_ID}-${AWS_REGION}-artifacts"
+          ARTIFACT_BUCKET="${REPOSITORY_SLUG}-${ACCOUNT_ID}-${AWS_REGION}-artifacts"
           
           echo "Artifact bucket: $ARTIFACT_BUCKET"
 
