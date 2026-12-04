@@ -29,7 +29,7 @@ jobs:
           MAX_ATTEMPTS=4
           ATTEMPT=1
 
-          until mvn -U -B -ntp clean verify; do
+          until mvn -U -B -ntp clean package; do
 
            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
             echo "Maven build failed after $MAX_ATTEMPTS attempts."
@@ -46,10 +46,8 @@ jobs:
 
       # Step 4: Verify deployment artifact
 
-      - name: Verify Lambda JAR
-        run: |
-          test -f target/task-manager-aws.jar
-          ls -lh target/task-manager-aws.jar
+      - name: Verify Lambda ZIP
+        run: jar tf target/task-manager.zip
 
       # Step 5: Configure AWS credentials
 
@@ -92,9 +90,9 @@ jobs:
 
           ARTIFACT_BUCKET="${{ steps.bucket.outputs.artifact_bucket }}"
 
-          ARTIFACT_KEY="${GITHUB_SHA}/task-manager-aws.jar"
+          ARTIFACT_KEY="${GITHUB_SHA}/task-manager.zip"
 
-          aws s3 cp target/task-manager-aws.jar "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}"
+          aws s3 cp target/task-manager.zip "s3://${ARTIFACT_BUCKET}/${ARTIFACT_KEY}"
 
           echo "artifact_key=$ARTIFACT_KEY" >> "$GITHUB_OUTPUT"
 

@@ -11,11 +11,11 @@ Parameters:
 
   ArtifactBucket:
     Type: String
-    Description: S3 bucket containing the Lambda deployment JAR.
+    Description: S3 bucket containing the Lambda deployment ZIP.
 
   ArtifactKey:
     Type: String
-    Description: S3 object key for the Lambda deployment JAR.
+    Description: S3 object key for the Lambda deployment ZIP.
 
   EnvironmentName:
     Type: String
@@ -116,7 +116,7 @@ Resources:
       Environment:
         Variables:
 
-          MAIN_CLASS: com.portfolio.taskmanager.TaskManagerApplication
+          MAIN_CLASS: enterprise.sharma.prateek.returnflow.TaskManagerApplication
 
           AWS_REGION: !Ref AWS::Region
 
